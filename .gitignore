@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.__pycache__
+
+
+Environment and secrets
+.env
+venv/
+
+# Mac and editor files
+.DS_Store
+.vscode/
+

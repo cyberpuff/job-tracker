@@ -1,0 +1,65 @@
+from fastapi import Depends, FastAPI, HTTPException
+from requests import Session
+from sqlalchemy import select
+
+from database import get_db
+from modals import Application
+from schemas import ApplicationCreate, ApplicationOut, ApplicationUpdate
+
+app = FastAPI()
+
+CURRENT_USER_ID = 1
+
+
+@app.get("/")
+def home():
+    return {"message": "Job Tracker API is running"}
+
+
+def get_own_application(application_id: int, db: Session) -> Application:
+    application = db.get(Application, application_id)
+    if application is None or application.user_id != CURRENT_USER_ID:
+        raise HTTPException(status_code=404, detail="Application not found")
+    return application
+
+
+@app.get("/applications", response_model=list[ApplicationOut])
+def list_applications(db: Session = Depends(get_db)):
+    query = (
+        select(Application).where(Application.user_id == CURRENT_USER_ID).order_by(Application.id)
+    )   
+    return db.scalars(query).all()
+
+
+@app.get("/applications/{application_id}",response_model=ApplicationOut)
+def get_application(application_id: int, db:Session =  Depends(get_db)):
+    return get_own_application(application_id, db)
+
+
+@app.post("/applications", response_model=ApplicationOut, status_code=201)
+def create_application(data: ApplicationCreate, db: Session = Depends(get_db)):
+    application = Application(**data.model_dump(exclude_none=True), user_id=CURRENT_USER_ID)
+    db.add(application)
+    db.commit()
+    db.refresh(application)
+    return application
+
+
+@app.patch("/applications/{application_id}", response_model=ApplicationOut)
+def update_application(application_id: int, data: ApplicationUpdate, db: Session = Depends(get_db)):
+    application = get_own_application(application_id, db)
+    changes = data.model_dump(exclude_unset=True) 
+
+    for field, value in changes.items():
+        setattr(application, field, value)
+
+    db.commit()
+    db.refresh(application)
+    return application
+
+
+@app.delete("/applications/{application_id}", status_code=204)
+def delete_application(application_id: int, db: Session = Depends(get_db)):
+    application = get_own_application(application_id, db)
+    db.delete(application)
+    db.commit()
