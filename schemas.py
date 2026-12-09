@@ -1,7 +1,7 @@
-from datetime import date
+from datetime import date, datetime
 
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator 
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator 
 
 from typing import Literal
 
@@ -57,3 +57,20 @@ class ApplicationUpdate(BaseModel):
     applied_on: date | None = None
     salary: int | None = Field(default=None, ge=0)
     notes: str | None = None
+
+
+#What the user sendsb IN to sign up
+class UserCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+
+
+#What the API sends OUT about a user ( never the password)
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    email: str
+    created_at: datetime 

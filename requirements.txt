@@ -1,3 +1,5 @@
 fastapi[standard]
 sqlalchemy
 psycopg[binary]
+pwdlib[argon2]
+pyjwt

@@ -3,12 +3,35 @@ from requests import Session
 from sqlalchemy import select
 
 from database import get_db
-from modals import Application
-from schemas import ApplicationCreate, ApplicationOut, ApplicationUpdate
+from modals import Application, User
+from schemas import ApplicationCreate, ApplicationOut, ApplicationUpdate, UserCreate, UserOut
+from security import hash_password
 
 app = FastAPI()
 
 CURRENT_USER_ID = 1
+
+
+
+@app.post("/auth/signup", response_model=UserOut, status_code=201)
+def signup(data: UserCreate, db: Session = Depends(get_db)):
+    email = data.email.lower()
+
+    existing = db.scalar(select(User).where(User.email == email))
+    if existing is not None:
+        raise HTTPException(status_code=409, datail="Email already registered")
+
+    user = User(
+        name=data.name,
+        email=email,
+        hashed_password=hash_password(data.password),
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
 
 
 @app.get("/")
