@@ -1,11 +1,12 @@
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.security import OAuth2PasswordRequestForm
 from requests import Session
 from sqlalchemy import select
 
 from database import get_db
 from modals import Application, User
-from schemas import ApplicationCreate, ApplicationOut, ApplicationUpdate, UserCreate, UserOut
-from security import hash_password
+from schemas import ApplicationCreate, ApplicationOut, ApplicationUpdate, Token, UserCreate, UserOut
+from security import create_access_token, hash_password, verify_password
 
 app = FastAPI()
 
@@ -32,6 +33,19 @@ def signup(data: UserCreate, db: Session = Depends(get_db)):
     return user
 
 
+
+@app.post("/auth/login", response_model=Token)
+def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+    email = form.username.lower()
+    user = db.scalar(select(User).where(User.email == email))
+
+    if user is None or not verify_password(form.password, user.hashed_password):
+        raise HTTPException(
+            status_code=401,
+            detail="Incorrect email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return Token(access_token=create_access_token(user.id))
 
 
 @app.get("/")

@@ -2,11 +2,11 @@
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 from sqlalchemy import create_engine
 
+from config import settings
 
-DATABASE_URL = "postgresql+psycopg://postgres:secret@localhost:5433/job_tracker"
-
-engine = create_engine(DATABASE_URL)
+engine = create_engine(settings.database_url)
 SessionLocal = sessionmaker(bind=engine)
+
 
 class Base(DeclarativeBase):
     pass

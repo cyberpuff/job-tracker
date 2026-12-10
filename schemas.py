@@ -74,3 +74,9 @@ class UserOut(BaseModel):
     name: str
     email: str
     created_at: datetime 
+
+
+#the token schema
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
